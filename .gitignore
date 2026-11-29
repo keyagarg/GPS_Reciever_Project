@@ -1,0 +1,11 @@
+# Recordings and captures: too big for GitHub, share them on the drive
+recordings/
+*.bin
+*.dat
+*.mat
+# MATLAB temp files
+*.asv
+*.m~
+# Windows files
+Thumbs.db
+desktop.ini
