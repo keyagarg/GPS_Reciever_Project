@@ -1,0 +1,1 @@
+Usage: run_acquisition.m is a short driver. Set the file name and format, then run it to get the list of detected PRNs. The full call is gps_acquire(datafile, format, offsetMs, nMs, dopplerMax, dopplerStep, fs), where everything after format is optional.
