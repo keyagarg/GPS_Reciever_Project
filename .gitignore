@@ -3,9 +3,13 @@ recordings/
 *.bin
 *.dat
 *.mat
+
 # MATLAB temp files
 *.asv
 *.m~
+
 # Windows files
 Thumbs.db
 desktop.ini
+
+TODO.md
