@@ -20,4 +20,4 @@ test_satellite_position
 ```
 
 The test reports mean, 95th-percentile, and maximum position error. The
-current pass target is less than 100 m.
+current pass target is less than 150 m.
