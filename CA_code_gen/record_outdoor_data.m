@@ -5,7 +5,7 @@ clear all; close all;
 fc=1575.42e6; % GPS L1 center frequency
 fb=2.048e6; % baseband sampling rate (matches the tutorial's sample data)
 gain=50; % manual RX gain (dB), checked with GPSR.m
-trec=200; % recording length
+trec=180; % recording length
 spf=2^18; % samples per frame - 128ms at 2.048 MS/s
 phonelat=38.032696706394;
 

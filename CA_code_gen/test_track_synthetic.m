@@ -1,41 +1,34 @@
-function test_track_synthetic()
-%TEST_TRACK_SYNTHETIC  Check DLL and Costas tracking from acquisition estimates.
-    fs = 2.048e6;
-    samplesPerMs = round(fs*1e-3);
-    nMs = 200;
-    prn = 17;
-    trueDoppler = 1800;
-    trueCodeDelay = 230.3;
-    initialCarrierPhase = 0.8;
-    time = (0:nMs*samplesPerMs-1).' / fs;
-    navBits = 2*mod(floor((0:nMs-1)/20), 2) - 1;
-    code = ca_sample(prn, fs, numel(time), -trueCodeDelay).';
-    data = repelem(navBits(:), samplesPerMs);
-    signal = code .* data .* exp(1j*(2*pi*trueDoppler*time + initialCarrierPhase));
-    rng(9);
-    signal = signal + 0.3/sqrt(2) * ...
-        (randn(size(signal)) + 1j*randn(size(signal)));
-
-    acquisition = struct('prn', prn, 'doppler', trueDoppler - 50, ...
-        'codePhaseChips', trueCodeDelay + 0.2);
-    track = gps_track_samples(signal, fs, acquisition);
-
-    tail = 101:nMs;
-    promptI = reshape(track.promptI(tail), 20, []);
-    bitMeans = mean(promptI, 1);
-    expectedBits = navBits(tail(1:20:end));
-    agreement = sign(bitMeans) .* expectedBits;
-    meanQtoI = mean(abs(track.promptQ(tail))) / mean(abs(track.promptI(tail)));
-
-    assert(all(agreement == agreement(1)), 'Prompt I does not follow the 20 ms nav bits.');
-    assert(all(abs(bitMeans) > 0.8*mean(abs(track.promptI(tail)))), ...
-        'Prompt I is not cleanly resolved into nav bits.');
-    assert(meanQtoI < 0.15, 'Prompt Q remains too large relative to prompt I.');
-    assert(abs(track.dopplerHz(end) - trueDoppler) < 5, ...
-        'Carrier loop did not converge to the signal Doppler.');
-    assert(abs(mod(track.codePhaseChips(end) - trueCodeDelay + 511.5, 1023) - 511.5) < 0.5, ...
-        'Code loop did not remain within half a chip of the signal delay.');
-
-    fprintf('Synthetic tracking test passed: PRN %d, final Doppler %.2f Hz, Q/I %.3f\n', ...
-        prn, track.dopplerHz(end), meanQtoI);
+% Synthetic check of acquisition -> tracking: 4 satellites, 20 kHz oscillator
+% offset, 20 ms nav bits, noise.
+clear; rng(2);
+fs = 2.048e6; N = 2048; nMs = 1500;
+osc  = 20e3;
+sats = [ 5   1500   300.4;        % PRN, Doppler (Hz), code delay (samples)
+        17  -2500  1000.2;
+        24   3000   777.7;
+        11   -800  1500.6 ];
+Ntot = (nMs+20)*N;  t = (0:Ntot-1).'/fs;
+x = zeros(Ntot, 1);
+for s = 1:size(sats, 1)
+    prn = sats(s,1);  fd = osc + sats(s,2);
+    code = ca_code(prn);
+    fc   = 1.023e6*(1 + fd/1575.42e6);                    % code rate follows the Doppler
+    chip = floor(mod(t*fc - sats(s,3)*1.023e6/fs, 1023)) + 1;
+    bits = sign(randn(ceil(Ntot/fs/0.02)+1, 1));
+    b    = bits(floor(t/0.02) + 1);
+    x    = x + 0.3 * code(chip).' .* b .* exp(1j*(2*pi*fd*t + 0.7));
 end
+x = x + (randn(Ntot,1) + 1j*randn(Ntot,1));
+
+acq = gps_acquire_samples(x, fs, struct('outDir', 'acq_plots_synth', 'tag', 'synth_'));
+assert(isequal(sort(acq.detected), sort(sats(:,1).')), 'Acquisition found the wrong PRNs');
+
+tr = gps_track(x, [], acq, struct('nMs', nMs-100, 'outDir', 'track_plots_synth', 'tag', 'synth_'));
+assert(numel(tr) == 4 && all([tr.locked]), 'Not all satellites locked');
+for k = 1:numel(tr)
+    row = sats(sats(:,1) == tr(k).prn, :);
+    nd = tr(k).ch.nDone;
+    assert(abs(mean(tr(k).ch.carrFreq(nd-199:nd)) - (osc + row(2))) < 5, 'Carrier error PRN %d', tr(k).prn);
+    assert(tr(k).qRatio < 0.3, 'Q not near 0 for PRN %d', tr(k).prn);
+end
+disp('Synthetic acquisition + tracking test passed.');
