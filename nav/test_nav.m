@@ -99,8 +99,8 @@ end
 function test_real_data(here)
 % test_data/prompt_prnXX_I.txt: 1 ms prompt I for the 11 satellites in the
 % tutorial's 230914_data_24s.bin, made by running the tutorial's own
-% tracking (test_data/make_prompt_fixtures.py) because our tracking (#9)
-% is not finished. 24 s holds subframes 3 (TOW 69443) and 4 (TOW 69444);
+% tracker (test_data/make_prompt_fixtures.py), not gps_track_samples.m.
+% 24 s holds subframes 3 (TOW 69443) and 4 (TOW 69444);
 % satellites that lock early also give subframe 2. Subframe 1 is not in
 % this recording (the synthetic test covers it).
 % Pass: clean bit sync, TOW rises by one, and every subframe 2 and 3 value

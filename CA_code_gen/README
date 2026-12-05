@@ -1,1 +1,28 @@
-Usage: run_acquisition.m is a short driver. Set the file name and format, then run it to get the list of detected PRNs. The full call is gps_acquire(datafile, format, offsetMs, nMs, dopplerMax, dopplerStep, fs), where everything after format is optional.
+Acquisition
+-----------
+
+`run_acquisition.m` is a short driver. Set the file names and formats, then
+run it to get detected PRNs and acquisition plots. The file-based entry point
+is:
+
+```matlab
+out = gps_acquire(datafile, format, opts);
+```
+
+`opts` is optional; see `gps_acquire_samples.m` for search settings. The
+result's `out.narrow` contains the per-satellite Doppler and code-phase
+estimates.
+
+Tracking
+--------
+
+Pass one acquisition result and samples beginning at the same offset used
+during acquisition to the 1 ms early/prompt/late DLL and Costas tracker:
+
+```matlab
+track = gps_track_samples(x, fs, out.narrow(k));
+plot(track.timeMs, track.promptI);
+```
+
+The tracker logs prompt I/Q, code phase, and Doppler once per millisecond.
+`test_track_synthetic.m` checks the loops against a noisy synthetic PRN signal.
